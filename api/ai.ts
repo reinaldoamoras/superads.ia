@@ -7,10 +7,43 @@ declare const Buffer: any;
 
 export const config = { maxDuration: 60 };
 
-const TEXT_MODEL = process.env.GEMINI_TEXT_MODEL || 'gemini-2.5-flash';
-const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
-const VIDEO_MODEL = process.env.GEMINI_VIDEO_MODEL || 'veo-3.1-fast-generate-preview';
-const LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-2.5-flash-native-audio-preview-12-2025';
+// Model defaults verified against the official Gemini deprecations page
+// (Dec 2026): gemini-2.5-flash shut down 2026-12-01 -> gemini-3.5-flash-lite;
+// veo-3.1-fast-generate-preview shut down 2026-10-22 -> gemini-omni-1.2-flash.
+// Env overrides still work, but a 404 (model unavailable for this project)
+// falls back to the supported defaults below instead of failing the screen.
+const DEFAULT_TEXT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_IMAGE_MODEL = 'gemini-3.1-flash-lite-image';
+const DEFAULT_VIDEO_MODEL = 'gemini-omni-1.2-flash';
+const DEFAULT_LIVE_MODEL = 'gemini-4-live';
+
+function configuredModel(value: string | undefined, fallback: string): string {
+  const model = String(value || '').trim().replace(/^models\//, '');
+  return model || fallback;
+}
+
+const TEXT_MODEL = configuredModel(process.env.GEMINI_TEXT_MODEL, DEFAULT_TEXT_MODEL);
+const IMAGE_MODEL = configuredModel(process.env.GEMINI_IMAGE_MODEL, DEFAULT_IMAGE_MODEL);
+const VIDEO_MODEL = configuredModel(process.env.GEMINI_VIDEO_MODEL, DEFAULT_VIDEO_MODEL);
+const LIVE_MODEL = configuredModel(process.env.GEMINI_LIVE_MODEL, DEFAULT_LIVE_MODEL);
+
+// Known shut-down aliases mapped to their official replacements, so a stale
+// Vercel env var cannot resurrect a dead model.
+const MODEL_REPLACEMENTS: Record<string, string> = {
+  'gemini-2.5-flash': DEFAULT_TEXT_MODEL,
+  'gemini-2.5-pro': 'gemini-3.8-flash',
+  'gemini-3-pro-preview': 'gemini-3.8-flash',
+  'gemini-3.5-flash': 'gemini-3.6-flash',
+  'gemini-3.7-flash': 'gemini-3.8-flash',
+  'veo-3.1-fast-generate-preview': DEFAULT_VIDEO_MODEL,
+  'veo-3.1-generate-preview': DEFAULT_VIDEO_MODEL,
+  'veo-3.1-lite-generate-preview': DEFAULT_VIDEO_MODEL,
+};
+
+function modelChain(configured: string, fallbacks: string[]): string[] {
+  const first = MODEL_REPLACEMENTS[configured] || configured;
+  return [...new Set([first, ...fallbacks])];
+}
 
 const MAX_BODY_CHARS = 4_000_000;
 const MAX_TEXT_CHARS = 30_000;
@@ -127,8 +160,40 @@ function validateSchema(value: unknown, depth = 0): boolean {
 }
 
 function upstreamStatus(error: any): number {
-  const status = Number(error?.status || error?.code || error?.response?.status);
-  return Number.isFinite(status) ? status : 502;
+  const status = Number(error?.status || error?.response?.status);
+  if (Number.isFinite(status) && status > 0) return status;
+  // Some SDK errors carry the status only as a code/message string.
+  const hint = String(error?.code || error?.statusText || error?.message || '');
+  if (/\b404\b|NOT_FOUND|not found/i.test(hint)) return 404;
+  if (/\b429\b|RESOURCE_EXHAUSTED|quota/i.test(hint)) return 429;
+  if (/\b40[13]\b|PERMISSION_DENIED|UNAUTHENTICATED/i.test(hint)) return 403;
+  if (/\b400\b|INVALID_ARGUMENT/i.test(hint)) return 400;
+  return 502;
+}
+
+function isModelUnavailable(error: any): boolean {
+  return upstreamStatus(error) === 404;
+}
+
+// Try the configured model first; on 404 (model shut down or not enabled for
+// this project/key) retry once per supported fallback. Logs carry only the
+// action, model name and upstream status — never prompts or the API key.
+async function withModelFallback<T>(
+  action: string,
+  models: string[],
+  call: (model: string) => Promise<T>,
+): Promise<T> {
+  let lastError: any;
+  for (const model of models) {
+    try {
+      return await call(model);
+    } catch (error: any) {
+      lastError = error;
+      if (!isModelUnavailable(error)) throw error;
+      console.error('[api/ai]', { action, model, upstreamStatus: 404, fallback: true });
+    }
+  }
+  throw lastError;
 }
 
 function sanitizedFailure(action: string, error: any): { status: number; code: string; message: string } {
@@ -206,20 +271,22 @@ export default async function handler(req: any, res: any) {
       const tools: any[] = [];
       if (body.useSearch === true) tools.push({ googleSearch: {} });
       if (body.useMaps === true) tools.push({ googleMaps: {} });
-      const temperature = typeof body.temperature === 'number'
-        ? Math.min(2, Math.max(0, body.temperature))
-        : undefined;
-      const response: any = await withTimeout(ai.models.generateContent({
-        model: TEXT_MODEL,
-        contents: body.contents,
-        config: {
-          systemInstruction: body.systemInstruction,
-          responseMimeType: body.json === true ? 'application/json' : undefined,
-          responseSchema: body.responseSchema,
-          tools: tools.length ? tools : undefined,
-          temperature,
-        },
-      }), 55_000);
+      // temperature is accepted from the client for compatibility but not
+      // forwarded: Gemini 3+ removed sampling parameters.
+      const response: any = await withModelFallback(
+        action,
+        modelChain(TEXT_MODEL, [DEFAULT_TEXT_MODEL, 'gemini-3.8-flash']),
+        (model) => withTimeout(ai.models.generateContent({
+          model,
+          contents: body.contents,
+          config: {
+            systemInstruction: body.systemInstruction,
+            responseMimeType: body.json === true ? 'application/json' : undefined,
+            responseSchema: body.responseSchema,
+            tools: tools.length ? tools : undefined,
+          },
+        }), 55_000),
+      );
       return sendJson(res, 200, {
         text: response.text || '',
         sources: response.candidates?.[0]?.groundingMetadata?.groundingChunks || [],
@@ -231,11 +298,15 @@ export default async function handler(req: any, res: any) {
       const aspectRatio = ['1:1', '16:9', '9:16', '4:3', '3:4'].includes(body.aspectRatio)
         ? body.aspectRatio
         : undefined;
-      const response: any = await withTimeout(ai.models.generateContent({
-        model: IMAGE_MODEL,
-        contents: { parts: [{ text: body.prompt }] },
-        config: aspectRatio ? { imageConfig: { aspectRatio } } : undefined,
-      }), 55_000);
+      const response: any = await withModelFallback(
+        action,
+        modelChain(IMAGE_MODEL, [DEFAULT_IMAGE_MODEL, 'gemini-2.5-flash-image']),
+        (model) => withTimeout(ai.models.generateContent({
+          model,
+          contents: { parts: [{ text: body.prompt }] },
+          config: aspectRatio ? { imageConfig: { aspectRatio } } : undefined,
+        }), 55_000),
+      );
       const parts = response.candidates?.[0]?.content?.parts || [];
       const image = parts.find((part: any) => part.inlineData?.data);
       if (!image) return fail(res, 502, 'AI_NO_IMAGE', 'A IA não retornou uma imagem. Tente outra descrição.');
@@ -252,12 +323,16 @@ export default async function handler(req: any, res: any) {
         }
         image = { imageBytes: body.image.data, mimeType: body.image.mimeType };
       }
-      const operation: any = await withTimeout(ai.models.generateVideos({
-        model: VIDEO_MODEL,
-        prompt: body.prompt,
-        image,
-        config: { numberOfVideos: 1, resolution: '1080p', aspectRatio: '16:9' },
-      }), 55_000);
+      const operation: any = await withModelFallback(
+        action,
+        modelChain(VIDEO_MODEL, [DEFAULT_VIDEO_MODEL]),
+        (model) => withTimeout(ai.models.generateVideos({
+          model,
+          prompt: body.prompt,
+          image,
+          config: { numberOfVideos: 1, resolution: '1080p', aspectRatio: '16:9' },
+        }), 55_000),
+      );
       if (!operation?.name) return fail(res, 502, 'AI_NO_OPERATION', 'A geração de vídeo não foi iniciada.');
       return sendJson(res, 200, { operation: operation.name, done: Boolean(operation.done) });
     }
@@ -289,20 +364,28 @@ export default async function handler(req: any, res: any) {
 
     if (action === 'live-token') {
       const now = Date.now();
-      const token: any = await withTimeout((ai as any).authTokens.create({
-        config: {
-          uses: 1,
-          expireTime: new Date(now + 30 * 60_000).toISOString(),
-          newSessionExpireTime: new Date(now + 60_000).toISOString(),
-          liveConnectConstraints: {
-            model: LIVE_MODEL,
-            config: { responseModalities: ['AUDIO'] },
-          },
+      let liveModel = LIVE_MODEL;
+      const token: any = await withModelFallback(
+        action,
+        modelChain(LIVE_MODEL, [DEFAULT_LIVE_MODEL, 'gemini-2.5-flash-native-audio-preview-12-2025']),
+        (model) => {
+          liveModel = model;
+          return withTimeout((ai as any).authTokens.create({
+            config: {
+              uses: 1,
+              expireTime: new Date(now + 30 * 60_000).toISOString(),
+              newSessionExpireTime: new Date(now + 60_000).toISOString(),
+              liveConnectConstraints: {
+                model,
+                config: { responseModalities: ['AUDIO'] },
+              },
+            },
+          }), 30_000);
         },
-      }), 30_000);
+      );
       if (!token?.name) return fail(res, 502, 'AI_NO_LIVE_TOKEN', 'Não foi possível iniciar a sessão ao vivo.');
       // Short-lived, single-use Live token only — never the server API key.
-      return sendJson(res, 200, { token: token.name, model: LIVE_MODEL });
+      return sendJson(res, 200, { token: token.name, model: liveModel });
     }
 
     return fail(res, 400, 'INVALID_ACTION', 'Ação de IA inválida.');
