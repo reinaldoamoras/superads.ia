@@ -19,6 +19,7 @@
   },
   "include": [
     "index.tsx",
+    "vite-env.d.ts",
     "App.tsx",
     "services/**/*.ts",
     "components/**/*.tsx",

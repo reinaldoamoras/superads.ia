@@ -6,7 +6,8 @@ import { Dashboard } from './components/Dashboard';
 import { CreateCampaign } from './components/CreateCampaign';
 import { Integrations } from './components/Integrations';
 import { Optimization } from './components/Optimization';
-import { Login } from './components/Login';
+import { AuthGate, type AuthState } from './components/AuthGate';
+import { signOut, listGenerations } from './services/supabase';
 import { SocialContent } from './components/SocialContent';
 import { Settings } from './components/Settings';
 import { MarketIntelligence } from './components/MarketIntelligence';
@@ -36,8 +37,10 @@ const INITIAL_WALLETS: PlatformWallet[] = [
   { platform: Platform.LINKEDIN, balance: 0.00, dailySpend: 0.00 },
 ];
 
-function App() {
-  const [currentView, setCurrentView] = useState<AppView>(AppView.LOGIN);
+function Workspace({ auth }: { auth: AuthState }) {
+  const [currentView, setCurrentView] = useState<AppView>(AppView.DASHBOARD);
+  const [generationCount, setGenerationCount] = useState(0);
+  useEffect(() => { listGenerations(100).then((g) => setGenerationCount(g.length)).catch(() => setGenerationCount(0)); }, [auth.session.user.id, currentView]);
   const [campaigns, setCampaigns] = useState<GeneratedCampaign[]>(() => {
     const saved = localStorage.getItem('superads_campaigns');
     return saved ? JSON.parse(saved) : [];
@@ -76,10 +79,6 @@ function App() {
   const renderView = () => {
     const commonProps = { showNotification, onNavigate: setCurrentView };
     
-    if (currentView === AppView.LOGIN) {
-      return <Login onLogin={() => setCurrentView(AppView.DASHBOARD)} />;
-    }
-
     const viewContent = (() => {
       switch (currentView) {
         case AppView.DASHBOARD: return <Dashboard campaigns={campaigns} wallets={wallets} onTopUp={handleTopUp} {...commonProps} />;
@@ -87,7 +86,7 @@ function App() {
         case AppView.INTEGRATIONS: return <Integrations {...commonProps} />;
         case AppView.OPTIMIZATION: return <Optimization {...commonProps} />;
         case AppView.SOCIAL_CONTENT: return <SocialContent {...commonProps} />;
-        case AppView.SETTINGS: return <Settings onLogout={() => setCurrentView(AppView.LOGIN)} {...commonProps} />;
+        case AppView.SETTINGS: return <Settings onLogout={() => void signOut()} {...commonProps} />;
         case AppView.MARKET_INTELLIGENCE: return <MarketIntelligence {...commonProps} />;
         case AppView.CRM: return <CrmAutomation {...commonProps} />;
         case AppView.LANDING_PAGE: return <LandingPageBuilder {...commonProps} />;
@@ -145,6 +144,14 @@ function App() {
       )}
       {renderView()}
     </Layout>
+  );
+}
+
+function App() {
+  return (
+    <AuthGate appTitle="SuperAds IA">
+      {(auth) => <Workspace auth={auth} />}
+    </AuthGate>
   );
 }
 

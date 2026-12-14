@@ -1,5 +1,7 @@
 // Browser-side client for the server-only /api/ai gateway.
 // No Gemini key, model key, or direct Gemini call exists in the client.
+import { getAccessToken } from './supabase';
+
 export class AiError extends Error {
   status: number;
   code: string;
@@ -12,11 +14,15 @@ export class AiError extends Error {
 }
 
 async function postAi(action: string, payload: Record<string, unknown>): Promise<any> {
+  const token = await getAccessToken();
+  if (!token) {
+    throw new AiError('Faça login para usar a IA.', 401, 'AUTH_REQUIRED');
+  }
   let response: Response;
   try {
     response = await fetch('/api/ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ action, ...payload }),
     });
   } catch {
@@ -76,7 +82,7 @@ export async function generateAiVideoUrl(
   try {
     response = await fetch('/api/ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getAccessToken()}` },
       body: JSON.stringify({ action: 'video-download', operation }),
     });
   } catch {

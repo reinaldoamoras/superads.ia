@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { authenticate, backendConfigured, consumeCredits, recordGeneration, ACTION_CREDITS } from './_backend';
 
 // Server-only Gemini gateway. GEMINI_API_KEY must exist only in the
 // Vercel/server environment; it is never sent to the browser bundle.
@@ -68,11 +69,11 @@ function clientIp(req: any): string {
   return String(first || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
 }
 
-function rateLimited(req: any, action: string): boolean {
+function rateLimited(req: any, action: string, subject?: string): boolean {
   const limit = LIMITS[action];
   if (!limit) return true;
   const now = Date.now();
-  const key = `${action}:${clientIp(req)}`;
+  const key = `${action}:${subject || clientIp(req)}`;
   const bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
     buckets.set(key, { count: 1, resetAt: now + limit.windowMs });
@@ -251,6 +252,39 @@ export default async function handler(req: any, res: any) {
     return fail(res, 429, 'RATE_LIMITED', 'Muitas solicitações de IA. Aguarde um pouco e tente novamente.');
   }
 
+  // Backend gate: valid Supabase JWT required, per-user limit, credits
+  // debited server-side before any Gemini call. No anonymous AI usage.
+  if (!backendConfigured) {
+    return fail(res, 503, 'BACKEND_NOT_CONFIGURED', 'Backend não configurado no servidor. Configure o Supabase para usar a IA.');
+  }
+  const user = await authenticate(req);
+  if (!user) {
+    return fail(res, 401, 'AUTH_REQUIRED', 'Faça login para usar a IA.');
+  }
+  if (rateLimited(req, action, `user:${user.id}`)) {
+    return fail(res, 429, 'RATE_LIMITED_USER', 'Limite de solicitações da sua conta atingido. Aguarde um minuto e tente novamente.');
+  }
+  // Basic shape validation before debiting credits.
+  if (action === 'text' && !validateContents(body.contents)) {
+    return fail(res, 400, 'INVALID_CONTENTS', 'Conteúdo inválido ou muito grande.');
+  }
+  if ((action === 'image' || action === 'video-start') && !validText(body.prompt, 4_000)) {
+    return fail(res, 400, 'INVALID_PROMPT', 'Descrição inválida.');
+  }
+  if ((action === 'video-status' || action === 'video-download') &&
+      (typeof body.operation !== 'string' || !/^[A-Za-z0-9._/-]{1,300}$/.test(body.operation))) {
+    return fail(res, 400, 'INVALID_OPERATION', 'Operação de vídeo inválida.');
+  }
+  const creditCost = ACTION_CREDITS[action] ?? 1;
+  const credit = await consumeCredits(user, creditCost);
+  if (!credit.ok) { const c = credit as { status: number; code: string; message: string }; return fail(res, c.status, c.code, c.message); }
+  let generationRecorded = false;
+  const recordOk = async () => {
+    if (generationRecorded) return;
+    generationRecorded = true;
+    await recordGeneration(user, action, creditCost, 'ok');
+  };
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     console.error('[api/ai]', { action, code: 'AI_NOT_CONFIGURED' });
@@ -287,7 +321,7 @@ export default async function handler(req: any, res: any) {
           },
         }), 55_000),
       );
-      return sendJson(res, 200, {
+      await recordOk(); return sendJson(res, 200, {
         text: response.text || '',
         sources: response.candidates?.[0]?.groundingMetadata?.groundingChunks || [],
       });
@@ -311,7 +345,7 @@ export default async function handler(req: any, res: any) {
       const image = parts.find((part: any) => part.inlineData?.data);
       if (!image) return fail(res, 502, 'AI_NO_IMAGE', 'A IA não retornou uma imagem. Tente outra descrição.');
       const mimeType = image.inlineData.mimeType || 'image/png';
-      return sendJson(res, 200, { dataUrl: `data:${mimeType};base64,${image.inlineData.data}` });
+      await recordOk(); return sendJson(res, 200, { dataUrl: `data:${mimeType};base64,${image.inlineData.data}` });
     }
 
     if (action === 'video-start') {
@@ -334,7 +368,7 @@ export default async function handler(req: any, res: any) {
         }), 55_000),
       );
       if (!operation?.name) return fail(res, 502, 'AI_NO_OPERATION', 'A geração de vídeo não foi iniciada.');
-      return sendJson(res, 200, { operation: operation.name, done: Boolean(operation.done) });
+      await recordOk(); return sendJson(res, 200, { operation: operation.name, done: Boolean(operation.done) });
     }
 
     if (action === 'video-status' || action === 'video-download') {
@@ -346,7 +380,7 @@ export default async function handler(req: any, res: any) {
         30_000,
       );
       if (action === 'video-status') {
-        return sendJson(res, 200, { done: Boolean(operation.done), failed: Boolean(operation.error) });
+        await recordOk(); return sendJson(res, 200, { done: Boolean(operation.done), failed: Boolean(operation.error) });
       }
       if (!operation.done) return fail(res, 409, 'VIDEO_NOT_READY', 'O vídeo ainda está sendo gerado.');
       const uri = operation.response?.generatedVideos?.[0]?.video?.uri;
@@ -359,7 +393,7 @@ export default async function handler(req: any, res: any) {
       res.setHeader('Content-Type', download.headers.get('content-type') || 'video/mp4');
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      return res.end(bytes);
+      await recordOk(); return res.end(bytes);
     }
 
     if (action === 'live-token') {
@@ -385,11 +419,12 @@ export default async function handler(req: any, res: any) {
       );
       if (!token?.name) return fail(res, 502, 'AI_NO_LIVE_TOKEN', 'Não foi possível iniciar a sessão ao vivo.');
       // Short-lived, single-use Live token only — never the server API key.
-      return sendJson(res, 200, { token: token.name, model: liveModel });
+      await recordOk(); return sendJson(res, 200, { token: token.name, model: liveModel });
     }
 
     return fail(res, 400, 'INVALID_ACTION', 'Ação de IA inválida.');
   } catch (error: any) {
+    if (!generationRecorded) { generationRecorded = true; await recordGeneration(user, action, creditCost, 'error'); }
     const failure = sanitizedFailure(action, error);
     return fail(res, failure.status, failure.code, failure.message);
   }
