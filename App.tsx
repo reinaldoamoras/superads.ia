@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { Layout } from './components/Layout';
 import { Dashboard } from './components/Dashboard';
+import { SalesMachine } from './components/SalesMachine';
+import { BrokerSuite } from './components/BrokerSuite';
 import { CreateCampaign } from './components/CreateCampaign';
 import { Integrations } from './components/Integrations';
 import { Optimization } from './components/Optimization';
@@ -82,6 +84,8 @@ function Workspace({ auth }: { auth: AuthState }) {
     const viewContent = (() => {
       switch (currentView) {
         case AppView.DASHBOARD: return <Dashboard campaigns={campaigns} wallets={wallets} onTopUp={handleTopUp} {...commonProps} />;
+        case AppView.SALES_MACHINE: return <SalesMachine />;
+        case AppView.BROKER_SUITE: return <BrokerSuite />;
         case AppView.CREATE_CAMPAIGN: return <CreateCampaign campaignCount={campaigns.length} onAddCampaign={handleAddCampaign} onFinish={() => setCurrentView(AppView.DASHBOARD)} {...commonProps} />;
         case AppView.INTEGRATIONS: return <Integrations {...commonProps} />;
         case AppView.OPTIMIZATION: return <Optimization {...commonProps} />;

@@ -31,6 +31,8 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentView, setView }
 
   const menuItems = [
     { view: AppView.DASHBOARD, label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
+    { view: AppView.SALES_MACHINE, label: 'Máquina de Vendas', icon: <Zap size={20} /> },
+    { view: AppView.BROKER_SUITE, label: 'Central do Corretor', icon: <Users size={20} /> },
     { view: AppView.ARCADS_STUDIO, label: 'Arcads Studio', icon: <Sparkles size={20} className="text-indigo-400" /> },
     { view: AppView.CLIPADOR_STUDIO, label: 'Clipador Studio', icon: <MovieIcon size={20} className="text-orange-400" /> },
     { view: AppView.CLOUDBOT_AGENT, label: 'CloudBot Autônomo', icon: <Bot size={20} className="text-emerald-400" /> },
