@@ -4,7 +4,7 @@
 import { listRows, insertRow, updateRow } from './supabase';
 
 export interface Integration { id: string; provider: string; status: string; handle: string | null; url: string | null; notes: string | null; last_sync_at: string | null; }
-export interface CanalProListing { id: string; code: string; title: string | null; address: string | null; neighborhood: string | null; price: number | null; area_m2: number | null; quality_score: number | null; views: number; leads: number; status: string; destaque: boolean; source: string; url: string | null; }
+export interface CanalProListing { id: string; code: string; title: string | null; address: string | null; neighborhood: string | null; price: number | null; area_m2: number | null; quality_score: number | null; views: number; leads: number; status: string; destaque: boolean; source: string; url: string | null; last_seen_at?: string | null; }
 export interface MachineRun { id: string; run_date: string; kind: string; summary: string | null; metrics: Record<string, unknown>; created_at: string; }
 export interface MachineTask { id: string; channel: string; title: string; detail: string | null; status: string; priority: number; due_at: string | null; }
 export interface SocialAccount { id: string; network: string; handle: string; url: string | null; followers: number | null; views_30d: number | null; }
@@ -47,32 +47,55 @@ export const setTaskStatus = (id: string, status: string) => updateRow('sales_ma
 export const addTask = (channel: string, title: string, detail?: string) =>
   insertRow('sales_machine_tasks', { channel, title, detail: detail || null });
 
-/** Importa anúncios Canal Pro de CSV/JSON colado. Colunas: code,title,address,neighborhood,price,area_m2,quality_score,views,leads,status */
+/** Importa/atualiza anúncios Canal Pro de CSV/JSON (arquivo ou colado).
+ *  Colunas: code,title,address,neighborhood,price,area_m2,quality_score,views,leads,status,destaque,url
+ *  Aceita cabeçalhos em português e CSV com aspas/; — código existente é atualizado. */
+function parseCsv(text: string): Record<string, unknown>[] {
+  const first = text.split(/\r?\n/).find((l) => l.trim()) || '';
+  const delim = first.includes(';') && !first.includes(',') ? ';' : ',';
+  const rows: string[][] = []; let cur: string[] = []; let cell = ''; let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; }
+    else if (c === '"') quoted = true;
+    else if (c === delim) { cur.push(cell); cell = ''; }
+    else if (c === '\n') { cur.push(cell); rows.push(cur); cur = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || cur.length) { cur.push(cell); rows.push(cur); }
+  const clean = rows.filter((r) => r.some((c) => c.trim()));
+  if (clean.length < 2) return [];
+  const alias: Record<string,string> = { codigo:'code', código:'code', titulo:'title', título:'title', endereco:'address', endereço:'address', bairro:'neighborhood', preco:'price', preço:'price', area:'area_m2', área:'area_m2', nota:'quality_score', qualidade:'quality_score', visualizacoes:'views', visualizações:'views', contatos:'leads' };
+  const head = clean[0].map((h) => { const k = h.trim().toLowerCase(); return alias[k] || k; });
+  return clean.slice(1).map((cells) => { const row: Record<string, unknown> = {}; head.forEach((h, i) => { row[h] = cells[i]?.trim(); }); return row; });
+}
+
 export async function importListings(text: string): Promise<number> {
   const trimmed = text.trim();
-  let rows: Record<string, unknown>[] = [];
-  if (trimmed.startsWith('[')) {
-    rows = JSON.parse(trimmed) as Record<string, unknown>[];
-  } else {
-    const lines = trimmed.split(/\r?\n/).filter(Boolean);
-    const head = lines[0].split(/[,;]/).map((h) => h.trim().toLowerCase());
-    rows = lines.slice(1).map((line) => {
-      const cells = line.split(/[,;]/);
-      const row: Record<string, unknown> = {};
-      head.forEach((h, i) => { row[h] = cells[i]?.trim(); });
-      return row;
-    });
-  }
+  const rows: Record<string, unknown>[] = trimmed.startsWith('[') || trimmed.startsWith('{')
+    ? ((JSON.parse(trimmed) as any).listings || JSON.parse(trimmed)) as Record<string, unknown>[]
+    : parseCsv(trimmed);
+  const existing = new Map((await listListings()).map((l) => [l.code, l.id]));
+  const num = (v: unknown) => {
+    if (v === undefined || v === '' || v === null) return null;
+    if (typeof v === 'number') return v;
+    const s = String(v).replace(/[R$\s]/g, '');
+    return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  };
   let count = 0;
   for (const r of rows) {
     if (!r.code) continue;
-    const num = (v: unknown) => (v === undefined || v === '' || v === null ? null : Number(String(v).replace(/\./g, '').replace(',', '.')));
-    await insertRow('canal_pro_listings', {
+    const fields: Record<string, unknown> = {
       code: String(r.code), title: (r.title as string) || null, address: (r.address as string) || null,
       neighborhood: (r.neighborhood as string) || null, price: num(r.price), area_m2: num(r.area_m2),
       quality_score: num(r.quality_score), views: num(r.views) ?? 0, leads: num(r.leads) ?? 0,
       status: (r.status as string) || 'published', source: 'import',
-    }).catch(() => null); // código duplicado: ignora, não sobrescreve
+      destaque: r.destaque === true || ['1','true','sim','x'].includes(String(r.destaque || '').toLowerCase()),
+      url: (r.url as string) || null, last_seen_at: new Date().toISOString(),
+    };
+    const id = existing.get(String(r.code));
+    if (id) await updateRow('canal_pro_listings', id, fields);
+    else { const created = await insertRow<{id:string}>('canal_pro_listings', fields); existing.set(String(r.code), created.id); }
     count += 1;
   }
   return count;

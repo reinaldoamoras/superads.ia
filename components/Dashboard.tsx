@@ -2,6 +2,7 @@
 // @ts-nocheck
 import React, { useEffect, useState, useMemo } from 'react';
 import { MetricsChart } from './MetricsChart';
+import { CanalProListings } from './CanalProListings';
 import { TrendingUp, DollarSign, Users, MousePointer2, Sparkles, Calculator, Activity, Download, Circle, PlayCircle, PauseCircle, Check, Crown, AlertCircle, Wallet, Plus, AlertTriangle, Facebook, Chrome, Smartphone, Linkedin, X, QrCode, CreditCard, Lock, Loader2, Youtube, PieChart, Lightbulb, RefreshCw, GitBranch, MessageSquare, PlusCircle, Network } from 'lucide-react';
 import { getGrowthInsight } from '../services/geminiService';
 import { GeneratedCampaign, Platform, PlatformWallet, AppView } from '../types';
@@ -70,6 +71,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ campaigns = [], wallets = 
         </button>
       </header>
 
+      <CanalProListings />
       {/* Grid de Principais Widgets */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           
