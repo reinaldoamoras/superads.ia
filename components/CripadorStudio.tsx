@@ -1,8 +1,7 @@
 
 // @ts-nocheck
 import React, { useState, useRef } from 'react';
-import { GoogleGenAI } from "@google/genai";
-import { reverseEngineerViralScript, analyzeSketchAd, generateAIImage } from '../services/geminiService';
+import { reverseEngineerViralScript, analyzeSketchAd, generateAIImage, generateVideoUrl } from '../services/geminiService';
 import { 
     Movie, Sparkles, Wand2, UploadCloud, 
     FileVideo, Download, Play, RefreshCcw, 
@@ -83,28 +82,16 @@ export const CripadorStudio: React.FC<CripadorStudioProps> = ({ showNotification
         if (genMode === 'VIDEO_PRO') {
             setStatusMessage("Acionando Veo 3.1 para renderização...");
             try {
-                const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
                 const cleanImageBase64 = sketchBase64.split(',')[1];
-                let operation = await ai.models.generateVideos({
-                    model: 'veo-3.1-fast-generate-preview',
-                    prompt: sketchAnalysis.videoGenerationPrompt,
-                    image: { imageBytes: cleanImageBase64, mimeType: 'image/jpeg' },
-                    config: { numberOfVideos: 1, resolution: '1080p', aspectRatio: '16:9' }
-                });
-                while (!operation.done) {
-                    await new Promise(resolve => setTimeout(resolve, 10000));
-                    operation = await ai.operations.getVideosOperation({ operation: operation });
-                    setStatusMessage("Processando frames cinematográficos...");
-                }
-                const downloadUri = operation.response?.generatedVideos?.[0]?.video?.uri;
-                const response = await fetch(`${downloadUri}&key=${process.env.API_KEY}`);
-                const blob = await response.blob();
-                const url = URL.createObjectURL(blob);
+                const url = await generateVideoUrl(
+                    sketchAnalysis.videoGenerationPrompt,
+                    { data: cleanImageBase64, mimeType: 'image/jpeg' },
+                    () => setStatusMessage("Processando frames cinematográficos..."),
+                );
                 setResultUrl(url);
-                localStorage.setItem('superads_last_ai_video', url);
                 showNotification?.("Vídeo gerado com sucesso!", "success");
-            } catch (e) {
-                showNotification?.("Erro no motor Veo. Verifique sua Billing Key.", "error");
+            } catch (e: any) {
+                showNotification?.(e?.message || "Erro no motor de vídeo. Tente novamente em instantes.", "error");
             }
         } else {
             setStatusMessage("IA gerando criativo estático de alta conversão...");

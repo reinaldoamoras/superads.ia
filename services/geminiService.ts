@@ -1,12 +1,10 @@
-
-import { GoogleGenAI, Type } from "@google/genai";
 import { CampaignObjective, SocialPost, PostAnalysis, OrganicContentIdea, CompetitorAnalysis, VoiceCommandResponse, BlogPost, YouTubeMetadata, YouTubeTrendAnalysis, RecoveryScript } from "../types";
+import { generateAiImage, generateAiText, generateAiVideoUrl, getAiLiveToken } from "./aiClient";
 
 /**
- * SuperAds IA - Core Engine v25.3.0
- * Foco: Estabilidade total para Clipadores Profissionais
+ * SuperAds IA - Core Engine
+ * A IA roda no servidor (/api/ai); nenhuma chave Gemini existe no cliente.
  */
-
 const SYSTEM_INSTRUCTION = `Você é o ENGINE_CORE da SuperAds IA. 
 Sua função é transformar descrições simples em estratégias de marketing de alta conversão (High-ROI).
 REGRAS CRÍTICAS:
@@ -15,18 +13,8 @@ REGRAS CRÍTICAS:
 3. Utilize a ferramenta googleSearch sempre que precisar de notícias, tendências de mercado ou dados atuais de 2024/2025.
 4. Para o campo 'imagePrompt', seja extremamente descritivo para garantir realismo.`;
 
-const getSafeApiKey = (): string => {
-  try {
-    return process.env.API_KEY || "";
-  } catch (e) {
-    return "";
-  }
-};
-
-export const isApiKeyMissing = () => {
-  const key = getSafeApiKey();
-  return !key || key.length < 10;
-};
+/** @deprecated A chave fica no servidor; mantido só para compatibilidade. */
+export const isApiKeyMissing = () => false;
 
 const cleanAndParseJSON = (text: string | undefined) => {
   if (!text) return null;
@@ -48,22 +36,13 @@ const cleanAndParseJSON = (text: string | undefined) => {
 };
 
 const callGemini = async (prompt: any, isJson: boolean = false, useSearch: boolean = false) => {
-  const apiKey = getSafeApiKey();
-  if (!apiKey) throw new Error("API_KEY_MISSING");
-
-  const ai = new GoogleGenAI({ apiKey });
-  const response = await ai.models.generateContent({
-    model: 'gemini-3-pro-preview',
-    contents: prompt,
-    config: {
-      systemInstruction: SYSTEM_INSTRUCTION,
-      responseMimeType: isJson ? "application/json" : undefined,
-      tools: useSearch ? [{ googleSearch: {} }] : undefined,
-      temperature: 1,
-    }
+  const { text } = await generateAiText(prompt, {
+    systemInstruction: SYSTEM_INSTRUCTION,
+    json: isJson,
+    useSearch,
+    temperature: 1,
   });
-
-  return response.text;
+  return text;
 };
 
 // CloudBot: Busca conteúdos postados HOJE com alto potencial
@@ -119,23 +98,16 @@ export const reverseEngineerViralScript = async (transcript: string, targetTheme
     return cleanAndParseJSON(result);
 };
 
-export const generateAIImage = async (imagePrompt: string): Promise<string | null> => {
-    const apiKey = getSafeApiKey();
-    if (!apiKey) return null;
-    try {
-        const ai = new GoogleGenAI({ apiKey });
-        const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash-image',
-            contents: { parts: [{ text: `High-end commercial photography, 8k resolution, professional lighting: ${imagePrompt}` }] }
-        });
-        for (const part of response.candidates[0].content.parts) {
-            if (part.inlineData) return `data:image/png;base64,${part.inlineData.data}`;
-        }
-        return null;
-    } catch (e) {
-        return null;
-    }
-};
+export const generateAIImage = async (imagePrompt: string): Promise<string> =>
+  generateAiImage(`High-end commercial photography, 8k resolution, professional lighting: ${imagePrompt}`);
+
+export const generateVideoUrl = (
+  prompt: string,
+  image?: { data: string; mimeType: string },
+  onProgress?: () => void,
+): Promise<string> => generateAiVideoUrl(prompt, image, onProgress);
+
+export const getLiveToken = getAiLiveToken;
 
 export const generateMarketNews = async (niche: string): Promise<BlogPost[]> => {
   const prompt = `Utilize o Google Search para encontrar as 3 tendências mais quentes de hoje para o nicho ${niche}. Retorne um array JSON: { title, category, date, readTime, summary, content }`;

@@ -1,18 +1,9 @@
 
-import React, { useState, useRef, useEffect } from 'react';
-import { GoogleGenAI } from "@google/genai";
-import { generateOrganicContent, generateAIImage } from '../services/geminiService';
+import React, { useState } from 'react';
+import { generateOrganicContent, generateAIImage, generateVideoUrl } from '../services/geminiService';
 import { OrganicContentIdea, AppView } from '../types';
-import { Sparkles, Loader2, Play, FileVideo, AlertCircle, RefreshCcw, Download, Youtube, Image as ImageIcon, Key, Wand2, ShieldCheck, ExternalLink } from 'lucide-react';
+import { Sparkles, Loader2, Play, FileVideo, AlertCircle, RefreshCcw, Download, Youtube, Image as ImageIcon, Wand2, ShieldCheck } from 'lucide-react';
 
-declare global {
-  interface Window {
-    aistudio: {
-      hasSelectedApiKey: () => Promise<boolean>;
-      openSelectKey: () => Promise<void>;
-    };
-  }
-}
 
 interface SocialContentProps {
     showNotification?: (msg: string, type: 'success' | 'error' | 'info') => void;
@@ -26,7 +17,6 @@ export const SocialContent: React.FC<SocialContentProps> = ({ showNotification, 
   const [ideas, setIdeas] = useState<OrganicContentIdea[]>([]);
   const [generatedImages, setGeneratedImages] = useState<Record<number, string>>({});
   const [imageLoading, setImageLoading] = useState<Record<number, boolean>>({});
-  const [hasBillingKey, setHasBillingKey] = useState<boolean | null>(null);
 
   // Video State
   const [videoPrompt, setVideoPrompt] = useState('');
@@ -34,23 +24,6 @@ export const SocialContent: React.FC<SocialContentProps> = ({ showNotification, 
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
 
-  useEffect(() => {
-    checkBillingKey();
-  }, []);
-
-  const checkBillingKey = async () => {
-    if (window.aistudio) {
-        const hasKey = await window.aistudio.hasSelectedApiKey();
-        setHasBillingKey(hasKey);
-    }
-  };
-
-  const handleUnlockBilling = async () => {
-    if (window.aistudio) {
-        await window.aistudio.openSelectKey();
-        setHasBillingKey(true); // Assume sucesso para seguir o fluxo
-    }
-  };
 
   const handleGeneratePosts = async () => {
     if (!niche) return;
@@ -91,73 +64,22 @@ export const SocialContent: React.FC<SocialContentProps> = ({ showNotification, 
 
   const handleGenerateRealVideo = async () => {
     if (!videoPrompt) return;
-
-    // Verificação de segurança obrigatória para modelos pagos como Veo
-    if (window.aistudio && !(await window.aistudio.hasSelectedApiKey())) {
-        showNotification?.("Vídeos exigem que você selecione uma Billing Key do Google.", "info");
-        await window.aistudio.openSelectKey();
-        setHasBillingKey(true);
-        return;
-    }
-
     setVideoState('GENERATING');
-    setStatusMessage('Acionando supercomputadores Veo 3.1...');
+    setStatusMessage('Acionando o motor de vídeo no servidor...');
     setVideoUrl(null);
-
+    let progress = 0;
     try {
-      // Criamos uma nova instância para garantir que pegamos a chave recém-selecionada
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      
-      let operation = await ai.models.generateVideos({
-        model: 'veo-3.1-fast-generate-preview',
-        prompt: videoPrompt,
-        config: {
-          numberOfVideos: 1,
-          resolution: '1080p',
-          aspectRatio: '16:9'
-        }
+      const url = await generateVideoUrl(videoPrompt, undefined, () => {
+        progress = Math.min(99, progress + 2);
+        setStatusMessage(`Processando frames (${progress}%)...`);
       });
-
-      const maxRetries = 60;
-      let retries = 0;
-
-      while (!operation.done && retries < maxRetries) {
-        await new Promise(resolve => setTimeout(resolve, 10000));
-        try {
-            operation = await ai.operations.getVideosOperation({ operation: operation });
-            setStatusMessage(`Processando frames (${Math.min(99, (retries + 1) * 2)}%)...`);
-            retries++;
-        } catch (opError) {
-            console.error("Polling Error:", opError);
-            if (opError.message?.includes("not found")) {
-                 await handleUnlockBilling();
-                 throw new Error("Chave de faturamento expirada ou inválida. Selecione novamente.");
-            }
-            throw opError;
-        }
-      }
-
-      if (!operation.done) throw new Error("Tempo limite de geração excedido.");
-
-      setStatusMessage('Vídeo gerado! Montando streaming...');
-      const downloadUri = operation.response?.generatedVideos?.[0]?.video?.uri;
-      
-      if (!downloadUri) throw new Error("O vídeo foi gerado mas o link está quebrado.");
-
-      const response = await fetch(`${downloadUri}&key=${process.env.API_KEY}`);
-      if (!response.ok) throw new Error("Erro ao baixar o vídeo dos servidores Google.");
-      
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      
       setVideoUrl(url);
       setVideoState('DONE');
-      showNotification?.("Vídeo Sniper renderizado com sucesso!", "success");
-
-    } catch (error) {
+      showNotification?.("Vídeo gerado com sucesso!", "success");
+    } catch (error: any) {
       console.error("Critical Video Error:", error);
       setVideoState('ERROR');
-      setStatusMessage(error.message || 'Falha no motor Veo 3.1.');
+      setStatusMessage(error?.message || 'Falha no motor de vídeo. Tente novamente em instantes.');
     }
   };
 
@@ -241,43 +163,6 @@ export const SocialContent: React.FC<SocialContentProps> = ({ showNotification, 
         </div>
       ) : (
         <div className="space-y-6">
-            {!hasBillingKey ? (
-                <div className="bg-slate-900 border border-slate-800 p-12 rounded-[3rem] text-center space-y-8 animate-fade-in shadow-2xl">
-                    <div className="w-24 h-24 bg-red-600/20 text-red-500 rounded-full flex items-center justify-center mx-auto shadow-2xl shadow-red-500/10 border border-red-500/20">
-                        <Key size={40} />
-                    </div>
-                    <div className="max-w-md mx-auto space-y-4">
-                        <h2 className="text-2xl font-black text-white">Veo 3.1 Exige Chave de Faturamento</h2>
-                        <p className="text-slate-400 text-sm leading-relaxed">
-                            O motor de vídeo **Veo** é um serviço premium do Google. Para usá-lo, você precisa selecionar uma API Key vinculada a um projeto pago.
-                        </p>
-                        <div className="bg-slate-800/50 p-4 rounded-2xl border border-slate-700 text-left">
-                            <h4 className="text-xs font-bold text-indigo-400 flex items-center gap-2 mb-2"><AlertCircle size={14}/> Como obter?</h4>
-                            <p className="text-[10px] text-slate-500 leading-normal">
-                                1. Acesse o Google AI Studio.<br/>
-                                2. Ative o faturamento (Billing) no Google Cloud.<br/>
-                                3. Clique no botão abaixo para selecionar sua chave.
-                            </p>
-                        </div>
-                    </div>
-                    <div className="flex flex-col gap-3">
-                        <button 
-                            onClick={handleUnlockBilling}
-                            className="bg-indigo-600 hover:bg-indigo-500 text-white font-black py-5 px-10 rounded-2xl shadow-xl transition-all flex items-center justify-center gap-3"
-                        >
-                            <Key size={20} /> Selecionar Billing Key
-                        </button>
-                        <a 
-                            href="https://ai.google.dev/gemini-api/docs/billing" 
-                            target="_blank" 
-                            rel="noreferrer"
-                            className="text-slate-500 text-[10px] font-bold uppercase hover:text-white flex items-center justify-center gap-2"
-                        >
-                            Ver Doc de Faturamento <ExternalLink size={12} />
-                        </a>
-                    </div>
-                </div>
-            ) : (
                 <div className="bg-slate-900 border border-slate-800 p-8 rounded-[3rem] shadow-2xl space-y-6">
                     <div className="flex items-center gap-4">
                         <div className="p-4 bg-red-600/20 text-red-500 rounded-2xl"><FileVideo size={28} /></div>
@@ -345,7 +230,6 @@ export const SocialContent: React.FC<SocialContentProps> = ({ showNotification, 
                         </div>
                     )}
                 </div>
-            )}
             
             <div className="bg-indigo-950/20 border border-indigo-500/20 p-6 rounded-3xl flex items-start gap-4">
                 <div className="p-2 bg-indigo-600 rounded-lg text-white"><ShieldCheck size={18} /></div>

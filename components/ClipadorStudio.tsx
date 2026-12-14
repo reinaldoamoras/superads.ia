@@ -1,7 +1,6 @@
 
 // @ts-nocheck
 import React, { useState, useEffect, useRef } from 'react';
-import { GoogleGenAI } from "@google/genai";
 import { reverseEngineerViralScript, analyzeSketchAd, generateAIImage, analyzeVideoForClips } from '../services/geminiService';
 import { 
     Movie, Sparkles, Wand2, UploadCloud, 

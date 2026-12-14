@@ -38,9 +38,9 @@ export const CreateCampaign: React.FC<CreateCampaignProps> = ({ onAddCampaign, o
       const result = await generateCampaignStrategy(productName, description, CampaignObjective.SALES);
       setStrategy(result);
       setStep(2);
-    } catch (e) {
+    } catch (e: any) {
       console.error("Erro ao gerar estratégia:", e);
-      showNotification?.("Erro ao gerar conteúdo. Verifique sua API Key.", "error");
+      showNotification?.(e?.message || "Erro ao gerar conteúdo. Tente novamente em instantes.", "error");
     } finally {
       setLoading(false);
     }

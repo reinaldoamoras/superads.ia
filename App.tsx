@@ -26,7 +26,6 @@ import { ClipadorStudio } from './components/ClipadorStudio';
 import { ArcadsStudio } from './components/ArcadsStudio';
 import { AppView, GeneratedCampaign, Platform, CampaignObjective, PlatformWallet } from './types';
 import { CheckCircle2, AlertCircle, X, ShieldAlert, Sparkles, Cpu, Globe } from 'lucide-react';
-import { isApiKeyMissing } from './services/geminiService';
 
 const APP_VERSION = "v25.3.0-STABLE";
 
@@ -77,13 +76,6 @@ function App() {
   const renderView = () => {
     const commonProps = { showNotification, onNavigate: setCurrentView };
     
-    let keyMissing = false;
-    try {
-        keyMissing = isApiKeyMissing();
-    } catch(e) {
-        keyMissing = true;
-    }
-
     if (currentView === AppView.LOGIN) {
       return <Login onLogin={() => setCurrentView(AppView.DASHBOARD)} />;
     }
@@ -134,13 +126,6 @@ function App() {
              <span className="text-[9px] font-black uppercase opacity-60">Status: Operacional</span>
           </div>
         </div>
-
-        {keyMissing && (
-          <div className="bg-red-600 text-white px-4 py-1.5 flex items-center justify-center gap-3 shadow-inner">
-            <ShieldAlert size={14} />
-            <span className="text-[10px] font-black uppercase tracking-widest">Configuração de API Necessária</span>
-          </div>
-        )}
 
         <div className="flex-1 relative overflow-y-auto custom-scrollbar bg-slate-950">
           {viewContent}

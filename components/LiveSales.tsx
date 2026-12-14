@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { GoogleGenAI, LiveServerMessage, Modality, Blob } from '@google/genai';
 import { Mic, MicOff, Video, VideoOff, Play, Pause, X, Loader2, Sparkles, MessageSquare, ShieldCheck, User, Volume2 } from 'lucide-react';
 import { AppView } from '../types';
+import { getLiveToken } from '../services/geminiService';
 
 // Auxiliares de Áudio exigidos pela API Live
 function decodeBase64(base64: string) {
@@ -83,7 +84,8 @@ export const LiveSales: React.FC<LiveSalesProps> = ({ showNotification, onNaviga
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
       if (videoRef.current) videoRef.current.srcObject = stream;
 
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+      const { token, model } = await getLiveToken();
+      const ai = new GoogleGenAI({ apiKey: token, apiVersion: 'v1beta' } as any);
       
       const inputCtx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
       const outputCtx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
@@ -91,7 +93,7 @@ export const LiveSales: React.FC<LiveSalesProps> = ({ showNotification, onNaviga
       audioContextOutRef.current = outputCtx;
 
       const sessionPromise = ai.live.connect({
-        model: 'gemini-2.5-flash-native-audio-preview-12-2025',
+        model,
         callbacks: {
           onopen: () => {
             setIsActive(true);
@@ -186,9 +188,9 @@ export const LiveSales: React.FC<LiveSalesProps> = ({ showNotification, onNaviga
 
       sessionRef.current = await sessionPromise;
 
-    } catch (e) {
+    } catch (e: any) {
       setLoading(false);
-      showNotification?.("Permissões de mídia negadas.", "error");
+      showNotification?.(e?.message || "Permissões de mídia negadas.", "error");
     }
   };
 
