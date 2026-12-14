@@ -4,7 +4,7 @@
 import { listRows, insertRow, updateRow } from './supabase';
 
 export interface Integration { id: string; provider: string; status: string; handle: string | null; url: string | null; notes: string | null; last_sync_at: string | null; }
-export interface CanalProListing { id: string; code: string; title: string | null; address: string | null; neighborhood: string | null; price: number | null; area_m2: number | null; quality_score: number | null; views: number; leads: number; status: string; destaque: boolean; source: string; url: string | null; last_seen_at?: string | null; }
+export interface CanalProListing { id: string; code: string; title: string | null; address: string | null; neighborhood: string | null; price: number | null; area_m2: number | null; quality_score: number | null; views: number; leads: number; status: string; destaque: boolean; source: string; url: string | null; last_seen_at?: string | null; photos?: string[]; description?: string|null; bedrooms?: number|null; suites?: number|null; bathrooms?: number|null; parking?: number|null; condo?: number|null; iptu?: number|null; features?: string[]; public_url?: string|null; }
 export interface MachineRun { id: string; run_date: string; kind: string; summary: string | null; metrics: Record<string, unknown>; created_at: string; }
 export interface MachineTask { id: string; channel: string; title: string; detail: string | null; status: string; priority: number; due_at: string | null; }
 export interface SocialAccount { id: string; network: string; handle: string; url: string | null; followers: number | null; views_30d: number | null; }
@@ -91,7 +91,7 @@ export async function importListings(text: string): Promise<number> {
       quality_score: num(r.quality_score), views: num(r.views) ?? 0, leads: num(r.leads) ?? 0,
       status: (r.status as string) || 'published', source: 'import',
       destaque: r.destaque === true || ['1','true','sim','x'].includes(String(r.destaque || '').toLowerCase()),
-      url: (r.url as string) || null, last_seen_at: new Date().toISOString(),
+      url: (r.url as string) || null, photos: Array.isArray(r.photos)?r.photos:(typeof r.photos==='string'&&r.photos?r.photos.split('|').map(x=>x.trim()):[]), description:(r.description as string)||null, bedrooms:num(r.bedrooms), suites:num(r.suites), bathrooms:num(r.bathrooms), parking:num(r.parking), condo:num(r.condo), iptu:num(r.iptu), features:Array.isArray(r.features)?r.features:(typeof r.features==='string'&&r.features?r.features.split('|').map(x=>x.trim()):[]), public_url:(r.public_url as string)||(r.url as string)||null, last_seen_at: new Date().toISOString(),
     };
     const id = existing.get(String(r.code));
     if (id) await updateRow('canal_pro_listings', id, fields);

@@ -9,7 +9,7 @@ export const CanalProListings: React.FC = () => {
   const [rows,setRows]=useState<CanalProListing[]>([]);
   const [q,setQ]=useState(''); const [status,setStatus]=useState('all'); const [sort,setSort]=useState('views');
   const [loading,setLoading]=useState(true); const [error,setError]=useState(''); const [msg,setMsg]=useState('');
-  const [importText,setImportText]=useState(''); const [showImport,setShowImport]=useState(false); const [busy,setBusy]=useState(false);
+  const [selected,setSelected]=useState<CanalProListing|null>(null); const [photo,setPhoto]=useState(0); const [importText,setImportText]=useState(''); const [showImport,setShowImport]=useState(false); const [busy,setBusy]=useState(false);
   const load=useCallback(async()=>{ setLoading(true); try{ setRows(await listListings()); setError(''); }catch(e){ setError(e instanceof Error?e.message:'Erro ao carregar imóveis Canal Pro'); } finally{ setLoading(false);} },[]);
   useEffect(()=>{void load();},[load]);
   const filtered=useMemo(()=>{ const s=q.trim().toLowerCase();
@@ -44,15 +44,22 @@ export const CanalProListings: React.FC = () => {
     </div>
     {!loading&&rows.length===0&&<p className="text-sm text-slate-500">Nenhum imóvel Canal Pro importado para esta conta ainda. Use Importar CSV/JSON ou aguarde a sincronização da máquina de vendas.</p>}
     {!loading&&rows.length>0&&filtered.length===0&&<p className="text-sm text-slate-500">Nenhum imóvel bate com a busca/filtro.</p>}
-    <div className="overflow-x-auto"><table className="w-full text-sm min-w-[720px]">
-      <thead><tr className="text-left text-slate-400 text-xs uppercase"><th className="py-2">Código</th><th>Imóvel</th><th>Preço</th><th>Área</th><th>Nota</th><th>Views</th><th>Leads</th><th>Status</th></tr></thead>
-      <tbody>{filtered.map(r=><tr key={r.id} className="border-t border-slate-100">
-        <td className="py-2 font-mono text-xs">{r.code}{r.destaque?' ★':''}</td>
-        <td><b>{r.title||r.address||'—'}</b>{r.address&&r.title?<span className="block text-xs text-slate-500">{r.address}</span>:null}{r.neighborhood?<span className="block text-xs text-slate-500">{r.neighborhood}</span>:null}</td>
-        <td>{money(r.price)}</td><td>{r.area_m2?`${r.area_m2} m²`:'—'}</td>
-        <td className={(r.quality_score??10)<9?'text-red-600 font-bold':''}>{r.quality_score??'—'}</td>
-        <td>{r.views}</td><td>{r.leads}</td><td>{STATUS[r.status]||r.status}</td></tr>)}</tbody>
-    </table></div>
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{filtered.map(r=><article key={r.id} onClick={()=>{setSelected(r);setPhoto(0);}} className="cursor-pointer border border-slate-200 rounded-2xl overflow-hidden hover:shadow-lg bg-white">
+      {r.photos?.[0]?<img src={r.photos[0]} alt={r.title||r.address||r.code} className="w-full h-44 object-cover"/>:<div className="w-full h-44 bg-slate-100 flex items-center justify-center text-slate-400 text-sm">Foto aguardando sincronização</div>}
+      <div className="p-4 space-y-1"><p className="text-xs text-slate-400 font-mono">{r.code}{r.destaque?' ★ Destaque':''} · {STATUS[r.status]||r.status}</p>
+      <h3 className="font-black leading-tight">{r.title||r.address||'Imóvel Canal Pro'}</h3><p className="text-xs text-slate-500">{r.address} {r.neighborhood?`· ${r.neighborhood}`:''}</p>
+      <p className="text-lg font-black text-indigo-700">{money(r.price)}</p>
+      <p className="text-xs text-slate-600">{r.area_m2?`${r.area_m2} m²`:''} {r.bedrooms?`· ${r.bedrooms} quartos`:''} {r.suites?`· ${r.suites} suítes`:''} {r.bathrooms?`· ${r.bathrooms} banh.`:''} {r.parking!=null?`· ${r.parking} vagas`:''}</p>
+      <p className="text-xs text-slate-500">Nota {r.quality_score??'—'} · {r.views} views · {r.leads} leads</p></div></article>)}</div>
+    {selected&&<div className="fixed inset-0 z-50 bg-black/70 overflow-y-auto p-4" onClick={()=>setSelected(null)}><div className="max-w-4xl mx-auto bg-white rounded-3xl overflow-hidden" onClick={e=>e.stopPropagation()}>
+      {selected.photos?.length?<><img src={selected.photos[photo]} alt="" className="w-full max-h-[520px] object-cover"/><div className="flex gap-2 p-3 overflow-x-auto">{selected.photos.map((src,i)=><img key={i} src={src} onClick={()=>setPhoto(i)} className={`w-24 h-16 object-cover rounded-lg cursor-pointer ${i===photo?'ring-4 ring-indigo-500':''}`}/>)}</div></>:<div className="h-52 bg-slate-100 flex items-center justify-center text-slate-500">Fotos aguardando sincronização completa</div>}
+      <div className="p-6 space-y-4"><div className="flex justify-between gap-3"><div><p className="text-xs font-mono text-slate-400">{selected.code} · {STATUS[selected.status]||selected.status}</p><h3 className="text-2xl font-black">{selected.title||selected.address}</h3><p className="text-slate-500">{selected.address} {selected.neighborhood}</p></div><button onClick={()=>setSelected(null)} className="text-2xl">×</button></div>
+      <p className="text-3xl font-black text-indigo-700">{money(selected.price)}</p>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">{[['Área',selected.area_m2?`${selected.area_m2} m²`:null],['Quartos',selected.bedrooms],['Suítes',selected.suites],['Banheiros',selected.bathrooms],['Vagas',selected.parking],['Condomínio',selected.condo?money(selected.condo):null],['IPTU',selected.iptu?money(selected.iptu):null],['Nota',selected.quality_score],['Views',selected.views],['Leads',selected.leads]].map(([k,v])=><div key={String(k)} className="bg-slate-50 rounded-xl p-3"><span className="block text-xs text-slate-400">{k}</span><b>{v??'—'}</b></div>)}</div>
+      {selected.description&&<div><h4 className="font-black">Descrição completa</h4><p className="whitespace-pre-line text-sm text-slate-700">{selected.description}</p></div>}
+      {!!selected.features?.length&&<div><h4 className="font-black">Características</h4><div className="flex flex-wrap gap-2 mt-2">{selected.features.map(f=><span key={f} className="bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full">{f}</span>)}</div></div>}
+      {(selected.public_url||selected.url)&&<a href={selected.public_url||selected.url||'#'} target="_blank" rel="noreferrer" className="inline-block bg-indigo-600 text-white font-bold px-5 py-3 rounded-xl">Abrir anúncio público</a>}
+      </div></div></div>}
     {filtered.length>0&&<p className="text-xs text-slate-400">Mostrando {filtered.length} de {rows.length} imóveis.</p>}
   </section>;
 };
