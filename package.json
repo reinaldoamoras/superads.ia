@@ -2,12 +2,13 @@
 {
   "name": "superads-ia",
   "private": true,
-  "version": "23.1.0",
+  "version": "25.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^1.33.0",

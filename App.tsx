@@ -23,11 +23,12 @@ import { LaunchCenter } from './components/LaunchCenter';
 import { LiveSales } from './components/LiveSales';
 import { CloudBotAgent } from './components/CloudBotAgent';
 import { ClipadorStudio } from './components/ClipadorStudio';
+import { ArcadsStudio } from './components/ArcadsStudio';
 import { AppView, GeneratedCampaign, Platform, CampaignObjective, PlatformWallet } from './types';
 import { CheckCircle2, AlertCircle, X, ShieldAlert, Sparkles, Cpu, Globe } from 'lucide-react';
 import { isApiKeyMissing } from './services/geminiService';
 
-const APP_VERSION = "v25.0.0-CLIPADOR";
+const APP_VERSION = "v25.3.0-STABLE";
 
 const INITIAL_WALLETS: PlatformWallet[] = [
   { platform: Platform.META, balance: 1500.00, dailySpend: 45.00 },
@@ -59,15 +60,13 @@ function App() {
   };
 
   const handleAddCampaign = (campaign: GeneratedCampaign) => {
-    // Verificar se há saldo na plataforma escolhida (Simulação)
     const wallet = wallets.find(w => w.platform === campaign.platforms[0]);
     if (wallet && wallet.balance < 50) {
       showNotification(`Saldo insuficiente em ${campaign.platforms[0]}.`, 'error');
       return;
     }
-
     setCampaigns(prev => [campaign, ...prev]);
-    showNotification('Campanha Sniper lançada com sucesso!', 'success');
+    showNotification('Campanha lançada com sucesso!', 'success');
   };
 
   const handleTopUp = (platform: Platform, amount: number) => {
@@ -105,11 +104,12 @@ function App() {
         case AppView.AFFILIATES: return <Affiliates {...commonProps} />;
         case AppView.SALES_ACCELERATOR: return <SalesAccelerator {...commonProps} />;
         case AppView.SALES_FLOW: return <SalesFlowManager {...commonProps} />;
-        case AppView.BRAIN_CENTER: return <BrainCenter {...commonProps} />;
+        case AppView.BRAIN_CENTER: return <BrainCenter campaigns={campaigns} {...commonProps} />;
         case AppView.LAUNCH_CENTER: return <LaunchCenter {...commonProps} />;
         case AppView.LIVE_SALES: return <LiveSales {...commonProps} />;
         case AppView.CLOUDBOT_AGENT: return <CloudBotAgent {...commonProps} />;
         case AppView.CLIPADOR_STUDIO: return <ClipadorStudio {...commonProps} />;
+        case AppView.ARCADS_STUDIO: return <ArcadsStudio {...commonProps} />;
         case AppView.TERMS: return <TermsOfUse onBack={() => setCurrentView(AppView.SETTINGS)} />;
         default: return <Dashboard campaigns={campaigns} wallets={wallets} onTopUp={handleTopUp} {...commonProps} />;
       }
@@ -117,7 +117,6 @@ function App() {
 
     return (
       <div className="flex flex-col h-full w-full overflow-hidden">
-        {/* BANNER DE STATUS v23 */}
         <div className="bg-slate-900 text-white px-6 py-2.5 flex items-center justify-between shadow-2xl z-[9999] border-b border-indigo-500/30">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
@@ -127,7 +126,7 @@ function App() {
             <div className="h-4 w-px bg-slate-700"></div>
             <div className="flex items-center gap-2">
                 <Globe size={14} className="text-emerald-400" />
-                <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">Rede Global Ativa</span>
+                <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">Neural Network: ACTIVE</span>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -139,7 +138,7 @@ function App() {
         {keyMissing && (
           <div className="bg-red-600 text-white px-4 py-1.5 flex items-center justify-center gap-3 shadow-inner">
             <ShieldAlert size={14} />
-            <span className="text-[10px] font-black uppercase tracking-widest">Configuração de API Necessária para Funções de IA</span>
+            <span className="text-[10px] font-black uppercase tracking-widest">Configuração de API Necessária</span>
           </div>
         )}
 
