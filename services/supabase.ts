@@ -22,6 +22,12 @@ export interface Profile {
   creci: string | null;
   plan: string;
   credits: number;
+  role?: string;
+  city?: string | null;
+  neighborhoods?: string | null;
+  focus?: string | null;
+  onboarding_completed_at?: string | null;
+  terms_accepted_at?: string | null;
 }
 
 const SESSION_KEY = 'superbroker_supabase_session';
@@ -226,4 +232,8 @@ export interface GenerationRow {
 
 export async function listGenerations(limit = 20): Promise<GenerationRow[]> {
   return listRows<GenerationRow>('generations', `select=*&order=created_at.desc&limit=${limit}`);
+}
+
+export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  return rest(`/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) }) as Promise<T>;
 }

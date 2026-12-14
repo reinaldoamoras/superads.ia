@@ -19,6 +19,7 @@ import { Academy } from './components/Academy';
 import { Blog } from './components/Blog';
 import { Affiliates } from './components/Affiliates';
 import { TermsOfUse } from './components/TermsOfUse';
+import { SaasPlans, Onboarding, AdminMetricsPage, LegalPage, ProofDashboard } from './components/Saas';
 import { SalesAccelerator } from './components/SalesAccelerator';
 import { SalesFlowManager } from './components/SalesFlowManager';
 import { BrainCenter } from './components/BrainCenter';
@@ -106,6 +107,11 @@ function Workspace({ auth }: { auth: AuthState }) {
         case AppView.CLIPADOR_STUDIO: return <ClipadorStudio {...commonProps} />;
         case AppView.ARCADS_STUDIO: return <ArcadsStudio {...commonProps} />;
         case AppView.TERMS: return <TermsOfUse onBack={() => setCurrentView(AppView.SETTINGS)} />;
+        case AppView.SAAS_PLANS: return <div className="p-6"><SaasPlans /></div>;
+        case AppView.PROOF: return <div className="p-6"><ProofDashboard /></div>;
+        case AppView.ONBOARDING: return <div className="p-6"><Onboarding onDone={() => void auth.refreshProfile()} /></div>;
+        case AppView.ADMIN_SAAS: return <div className="p-6"><AdminMetricsPage /></div>;
+        case AppView.LEGAL: return <div className="p-6"><LegalPage /></div>;
         default: return <Dashboard campaigns={campaigns} wallets={wallets} onTopUp={handleTopUp} {...commonProps} />;
       }
     })();

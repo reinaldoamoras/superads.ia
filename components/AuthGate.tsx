@@ -3,6 +3,7 @@ import {
   backendConfigured, getSession, onSessionChange, signIn, signUp,
   requestPasswordReset, fetchProfile, type Session, type Profile,
 } from '../services/supabase';
+import { LandingPage } from './Saas';
 
 export interface AuthState {
   session: Session;
@@ -29,6 +30,7 @@ export const AuthGate: React.FC<{
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [showLanding, setShowLanding] = useState(false);
 
   useEffect(() => onSessionChange(setSession), []);
 
@@ -62,6 +64,10 @@ export const AuthGate: React.FC<{
     return <>{children({ session, profile, refreshProfile })}</>;
   }
 
+  if (showLanding) {
+    return <LandingPage onStart={() => { setShowLanding(false); setMode('signup'); }} />;
+  }
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setError(''); setNotice('');
@@ -86,15 +92,33 @@ export const AuthGate: React.FC<{
     }
   };
 
-  const inputCls = 'w-full bg-slate-900 border border-slate-700 rounded-xl py-3 px-4 text-white placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 outline-none';
+  const inputCls = 'w-full bg-white/5 border border-white/10 rounded-xl py-3.5 px-4 text-white placeholder:text-slate-500 focus:ring-2 focus:ring-[#c9a227]/40 focus:border-[#c9a227] outline-none';
   const tabCls = (active: boolean) =>
-    `flex-1 py-2 rounded-lg text-sm font-semibold ${active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+    `flex-1 py-2 rounded-lg text-sm font-semibold ${active ? 'sb-cta'  : 'text-slate-400 hover:text-white'}`;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 p-6">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="min-h-screen sb-hero grid lg:grid-cols-[1.15fr_1fr]">
+      <section className="hidden lg:flex flex-col justify-between p-14">
+        <div className="flex items-center gap-3">
+          <div className="sb-logo-mark w-11 h-11 rounded-2xl flex items-center justify-center font-black text-lg">S</div>
+          <div><p className="font-extrabold text-white text-lg leading-none">{appTitle}</p>
+          <p className="text-[10px] uppercase tracking-[0.28em] text-[#e8c766] mt-1">SuperBroker + SuperAds</p></div>
+        </div>
+        <div className="space-y-6 max-w-xl">
+          <h2 className="text-5xl font-extrabold text-white leading-[1.05]">Sua operação imobiliária, <span className="sb-gold">vendendo todos os dias.</span></h2>
+          <p className="text-slate-300/90 text-lg">Anúncios completos, CRM, WhatsApp 1 a 1, radar de conteúdo e prova de resultado — com os seus dados reais, numa conta só.</p>
+          <ul className="space-y-3 text-slate-200">
+            {['Imóveis sincronizados com foto, nota, views e leads','Follow-up que não deixa lead esfriar','Prova de conversão: lead → visita → proposta → venda'].map((t)=>(
+              <li key={t} className="flex gap-3"><span className="text-[#e8c766] font-black">✓</span>{t}</li>))}
+          </ul>
+        </div>
+        <p className="text-xs text-slate-500">Beta com operação real · Sem promessa de venda · Seus dados isolados por conta</p>
+      </section>
+      <section className="flex items-center justify-center p-6">
+      <div className="w-full max-w-sm space-y-6 sb-glass rounded-3xl p-7 animate-fade-in">
         <div className="text-center space-y-1">
-          <h1 className="text-3xl font-bold text-white">{appTitle}</h1>
+          <div className="sb-logo-mark w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl mx-auto lg:hidden">S</div>
+          <h1 className="text-3xl font-extrabold text-white">{appTitle}</h1>
           <p className="text-slate-400 text-sm">Entre com sua conta para usar seus dados reais.</p>
         </div>
 
@@ -118,11 +142,13 @@ export const AuthGate: React.FC<{
           {error && <p className="text-red-400 text-sm bg-red-900/20 border border-red-900/40 rounded-lg p-3">{error}</p>}
           {notice && <p className="text-emerald-300 text-sm bg-emerald-900/20 border border-emerald-900/40 rounded-lg p-3">{notice}</p>}
           <button type="submit" disabled={busy}
-            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl">
+            className="sb-cta w-full disabled:opacity-60 font-extrabold py-3.5 rounded-xl">
             {busy ? 'Aguarde…' : mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Criar conta' : 'Enviar link de recuperação'}
           </button>
         </form>
 
+        <button type="button" onClick={() => setShowLanding(true)}
+          className="w-full text-[#e8c766] hover:brightness-125 text-sm font-bold">Conhecer a plataforma e os planos</button>
         {mode !== 'recover' ? (
           <button type="button" onClick={() => setMode('recover')}
             className="w-full text-slate-400 hover:text-white text-sm">Esqueci minha senha</button>
@@ -131,6 +157,7 @@ export const AuthGate: React.FC<{
             className="w-full text-slate-400 hover:text-white text-sm">Voltar para o login</button>
         )}
       </div>
+      </section>
     </div>
   );
 };
