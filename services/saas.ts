@@ -23,13 +23,13 @@ function checkoutFromEnv(planId: string): string {
 
 export const FALLBACK_PLANS: Plan[] = [
   { id: 'beta', name: 'Beta', price_cents: 0, billing_cycle: 'monthly', credits_monthly: 50, sort_order: 0,
-    features: ['Acesso beta', '50 créditos IA', 'CRM e máquina de vendas'] },
+    features: ['Acesso beta','50 créditos IA','Campanha, post e página de vendas'] },
   { id: 'essencial', name: 'Essencial', price_cents: 4900, billing_cycle: 'monthly', credits_monthly: 200, sort_order: 1,
-    features: ['CRM pipeline completo', 'WhatsApp 1 a 1 com scripts', 'Radar de conteúdo', '200 créditos IA/mês'] },
+    features: ['Campanhas Meta, Google e TikTok','Post, anúncio e vídeo com IA','Clientes e WhatsApp','200 créditos IA/mês'] },
   { id: 'pro', name: 'Pro', price_cents: 9700, billing_cycle: 'monthly', credits_monthly: 600, sort_order: 2,
-    features: ['Tudo do Essencial', 'Anúncios Canal Pro + alertas de nota', 'Calculadora fluxo/comissão', '600 créditos IA/mês'] },
-  { id: 'imobiliaria', name: 'Imobiliária', price_cents: 29700, billing_cycle: 'monthly', credits_monthly: 2000, sort_order: 3,
-    features: ['Tudo do Pro', 'Equipe e relatórios de gestão', 'Prova lead/venda por corretor', '2000 créditos IA/mês'] },
+    features: ['Tudo do Essencial','Página de vendas e automações','Métricas e otimização por IA','600 créditos IA/mês'] },
+  { id: 'imobiliaria', name: 'Empresa', price_cents: 29700, billing_cycle: 'monthly', credits_monthly: 2000, sort_order: 3,
+    features: ['Tudo do Pro','Equipe, marcas e relatórios','Prova de resultado por canal','2000 créditos IA/mês'] },
 ];
 
 export function planCheckoutUrl(plan: Plan): string {
@@ -120,7 +120,7 @@ export async function fetchProof(): Promise<ProofMetrics> {
   const safe = async <T,>(p: Promise<T[]>): Promise<T[]> => { try { return await p; } catch { return []; } };
   const [leads, listings, wa] = await Promise.all([
     safe(listRows<any>('leads', 'select=stage,origin,sale_value&limit=5000')),
-    safe(listRows<any>('canal_pro_listings', 'select=views,leads,quality_score,status&limit=5000')),
+    Promise.resolve([] as any[]),
     safe(listRows<any>('whatsapp_followups', 'select=status&limit=5000')),
   ]);
   const count = (stage: string) => leads.filter((l) => l.stage === stage).length;

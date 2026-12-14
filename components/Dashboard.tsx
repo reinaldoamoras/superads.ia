@@ -2,7 +2,6 @@
 // @ts-nocheck
 import React, { useEffect, useState, useMemo } from 'react';
 import { MetricsChart } from './MetricsChart';
-import { CanalProListings } from './CanalProListings';
 import { TrendingUp, DollarSign, Users, MousePointer2, Sparkles, Calculator, Activity, Download, Circle, PlayCircle, PauseCircle, Check, Crown, AlertCircle, Wallet, Plus, AlertTriangle, Facebook, Chrome, Smartphone, Linkedin, X, QrCode, CreditCard, Lock, Loader2, Youtube, PieChart, Lightbulb, RefreshCw, GitBranch, MessageSquare, PlusCircle, Network } from 'lucide-react';
 import { getGrowthInsight } from '../services/geminiService';
 import { GeneratedCampaign, Platform, PlatformWallet, AppView } from '../types';
@@ -60,18 +59,31 @@ export const Dashboard: React.FC<DashboardProps> = ({ campaigns = [], wallets = 
     <div className="space-y-6 pb-20 animate-fade-in relative px-4 mt-8">
       <header className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-black text-white tracking-tighter uppercase italic">Control <span className="text-indigo-500">Center</span></h1>
-          <p className="text-slate-400 text-sm">Visão Sniper de Performance e ROI</p>
+          <h1 className="text-3xl font-black text-white tracking-tighter uppercase italic">Seu marketing <span className="sb-gold">no celular</span></h1>
+          <p className="text-slate-400 text-sm">Campanhas, conteúdo, clientes e resultado em um só lugar</p>
         </div>
         <button 
             onClick={fetchInsight}
             className="bg-indigo-600 px-6 py-3 rounded-2xl text-xs font-black text-white animate-pulse flex items-center gap-2 hover:bg-indigo-500 transition-all shadow-lg shadow-indigo-500/40 border border-indigo-400/50"
         >
-          <Sparkles size={14} /> {loadingInsight ? 'Sincronizando...' : 'Insight Sniper'}
+          <Sparkles size={14} /> {loadingInsight ? 'Sincronizando...' : 'Insight IA'}
         </button>
       </header>
 
-      <CanalProListings />
+      <section className="sb-card p-6 md:p-8">
+        <p className="text-[11px] font-black uppercase tracking-[0.25em] text-[#e8c766]">Do vendedor ambulante à grande empresa</p>
+        <h2 className="text-2xl md:text-4xl font-black text-white mt-2">Marketing completo na palma da mão, <span className="sb-gold">sem gestor de tráfego.</span></h2>
+        <p className="text-slate-400 mt-2 max-w-3xl">Crie campanha, anúncio, post, vídeo e página de vendas com IA, receba no WhatsApp e acompanhe métricas — para qualquer negócio, do cachorro-quente na rua à empresa de milhões.</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mt-5">
+          {[
+            ['Criar campanha', AppView.CREATE_CAMPAIGN],['Post e vídeo', AppView.SOCIAL_CONTENT],
+            ['Página de vendas', AppView.LANDING_PAGE],['Clientes / WhatsApp', AppView.CRM],
+            ['Conectar canais', AppView.INTEGRATIONS],['Métricas', AppView.OPTIMIZATION],
+          ].map(([label, view]: any) => (
+            <button key={label} onClick={() => onNavigate?.(view)} className="sb-cta font-extrabold py-3 px-3 rounded-xl text-sm">{label}</button>
+          ))}
+        </div>
+      </section>
       {/* Grid de Principais Widgets */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           
@@ -137,7 +149,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ campaigns = [], wallets = 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 bg-slate-900 p-8 rounded-[3rem] border border-slate-800 shadow-2xl">
               <div className="flex justify-between items-center mb-8">
-                  <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Faturamento Global <span className="text-indigo-500">Live</span></h2>
+                  <h2 className="text-xl font-black text-white uppercase tracking-tighter italic">Resultado das campanhas <span className="text-indigo-500">Live</span></h2>
                   <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest">
                       <span className="flex items-center gap-1.5"><div className="w-2 h-2 bg-indigo-500 rounded-full"></div> Vendas</span>
                       <span className="flex items-center gap-1.5"><div className="w-2 h-2 bg-emerald-500 rounded-full"></div> Leads</span>
@@ -178,9 +190,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ campaigns = [], wallets = 
                   <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                   <div className="flex items-center gap-4 mb-4">
                       <div className="p-3 bg-white/20 rounded-2xl"><PlusCircle className="text-white" size={24} /></div>
-                      <h3 className="text-white font-black text-xl uppercase italic tracking-tighter">Escalar Agora</h3>
+                      <h3 className="text-white font-black text-xl uppercase italic tracking-tighter">Criar campanha agora</h3>
                   </div>
-                  <p className="text-white/70 text-xs leading-relaxed font-medium">A IA identificou uma brecha de ROAS 6x no nicho {insight.split(' ')[0]}. Iniciar nova campanha sniper?</p>
+                  <p className="text-white/70 text-xs leading-relaxed font-medium">Diga o que você vende e para quem. A IA monta anúncio, público, orçamento e chamada para o WhatsApp.</p>
               </div>
           </div>
       </div>

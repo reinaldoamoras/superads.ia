@@ -50,7 +50,7 @@ export const AuthGate: React.FC<{
           <h1 className="text-2xl font-bold text-white">{appTitle}</h1>
           <p className="text-amber-300 font-semibold">Backend não configurado</p>
           <p className="text-slate-400 text-sm">
-            Falta conectar o Supabase (login, imóveis, leads e créditos reais).
+            Falta conectar o Supabase (login, campanhas, clientes e créditos reais).
             Configure <code className="text-slate-200">VITE_SUPABASE_URL</code> e{' '}
             <code className="text-slate-200">VITE_SUPABASE_ANON_KEY</code> na Vercel
             e faça um novo deploy. Nenhum dado fictício é exibido como real.
@@ -102,13 +102,13 @@ export const AuthGate: React.FC<{
         <div className="flex items-center gap-3">
           <div className="sb-logo-mark w-11 h-11 rounded-2xl flex items-center justify-center font-black text-lg">S</div>
           <div><p className="font-extrabold text-white text-lg leading-none">{appTitle}</p>
-          <p className="text-[10px] uppercase tracking-[0.28em] text-[#e8c766] mt-1">SuperBroker + SuperAds</p></div>
+          <p className="text-[10px] uppercase tracking-[0.28em] text-[#e8c766] mt-1">Marketing para qualquer negócio</p></div>
         </div>
         <div className="space-y-6 max-w-xl">
-          <h2 className="text-5xl font-extrabold text-white leading-[1.05]">Sua operação imobiliária, <span className="sb-gold">vendendo todos os dias.</span></h2>
-          <p className="text-slate-300/90 text-lg">Anúncios completos, CRM, WhatsApp 1 a 1, radar de conteúdo e prova de resultado — com os seus dados reais, numa conta só.</p>
+          <h2 className="text-5xl font-extrabold text-white leading-[1.05]">Do cachorro-quente à grande empresa, <span className="sb-gold">marketing na palma da mão.</span></h2>
+          <p className="text-slate-300/90 text-lg">Campanha, anúncio, post, vídeo, página de vendas, WhatsApp e métricas com IA — sem contratar gestor de tráfego.</p>
           <ul className="space-y-3 text-slate-200">
-            {['Imóveis sincronizados com foto, nota, views e leads','Follow-up que não deixa lead esfriar','Prova de conversão: lead → visita → proposta → venda'].map((t)=>(
+            {['Crie e publique do celular, em minutos','Clientes chegando e respondidos no WhatsApp','Métricas claras: gasto, cliques, clientes e vendas'].map((t)=>(
               <li key={t} className="flex gap-3"><span className="text-[#e8c766] font-black">✓</span>{t}</li>))}
           </ul>
         </div>
@@ -129,7 +129,7 @@ export const AuthGate: React.FC<{
 
         <form onSubmit={submit} className="space-y-3">
           {mode === 'signup' && (
-            <input className={inputCls} placeholder="Seu nome comercial" value={name}
+            <input className={inputCls} placeholder="Nome do seu negócio" value={name}
               onChange={(e) => setName(e.target.value)} autoComplete="name" />
           )}
           <input className={inputCls} type="email" required placeholder="E-mail" value={email}

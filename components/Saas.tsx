@@ -39,8 +39,8 @@ export const SaasPlans: React.FC = () => {
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       <div>
-        <h2 className={h2}>Planos SuperBroker + SuperAds</h2>
-        <p className={sub}>Uma assinatura, os dois apps, mesma conta e mesmos dados. Sem promessa de lead ou venda: a plataforma organiza prospecção, anúncios, follow-up e prova de resultado.</p>
+        <h2 className={h2}>Planos SuperAds IA</h2>
+        <p className={sub}>Marketing completo no celular, sem gestor de tráfego. Sem promessa de venda: a plataforma cria, publica, organiza clientes e mostra métricas reais.</p>
         {current && <p className="text-emerald-400 text-sm mt-2">Seu plano atual: <strong>{current}</strong></p>}
       </div>
       {msg && <p className="bg-amber-900/30 border border-amber-700 text-amber-200 rounded-xl p-4 text-sm">{msg}</p>}
@@ -72,12 +72,12 @@ export const SaasPlans: React.FC = () => {
 
 // --------------------------------------------------------------- onboarding
 export const Onboarding: React.FC<{ onDone?: () => void }> = ({ onDone }) => {
-  const [form, setForm] = useState({ display_name: '', whatsapp: '', creci: '', city: 'São Paulo', neighborhoods: '', focus: 'venda', terms: false });
+  const [form, setForm] = useState({ display_name: '', whatsapp: '', creci: '', city: 'São Paulo', neighborhoods: '', focus: 'vendas', terms: false });
   const [error, setError] = useState(''); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
   useEffect(() => {
     currentProfile().then((p: any) => {
       if (p) setForm((f) => ({ ...f, display_name: p.display_name || '', whatsapp: p.whatsapp || '',
-        creci: p.creci || '', city: p.city || f.city, neighborhoods: p.neighborhoods || '', focus: p.focus || 'venda' }));
+        creci: p.creci || '', city: p.city || f.city, neighborhoods: p.neighborhoods || '', focus: p.focus || 'vendas' }));
     }).catch(() => {});
   }, []);
   const set = (k: string, v: any) => setForm((f) => ({ ...f, [k]: v }));
@@ -91,29 +91,29 @@ export const Onboarding: React.FC<{ onDone?: () => void }> = ({ onDone }) => {
   };
   if (done) return (
     <div className={`${card} max-w-2xl mx-auto text-center space-y-3`}>
-      <h2 className={h2}>Conta pronta, corretor ✓</h2>
-      <p className={sub}>Próximos passos: importe seus anúncios, cadastre o primeiro lead e monte a fila de WhatsApp 1 a 1.</p>
+      <h2 className={h2}>Conta pronta ✓</h2>
+      <p className={sub}>Próximos passos: crie sua primeira campanha, um post e sua página de vendas — tudo do celular.</p>
     </div>
   );
   return (
     <form onSubmit={submit} className={`${card} max-w-2xl mx-auto space-y-4`}>
-      <div><h2 className={h2}>Onboarding do corretor</h2>
-        <p className={sub}>2 minutos para a máquina trabalhar com a sua praça, seu nome comercial e seu WhatsApp.</p></div>
-      <input className={input} placeholder="Nome comercial (como o cliente te conhece)" value={form.display_name}
+      <div><h2 className={h2}>Conte sobre o seu negócio</h2>
+        <p className={sub}>2 minutos para a IA vender o que você vende: do cachorro-quente na rua à grande empresa.</p></div>
+      <input className={input} placeholder="Nome do negócio (ex.: Hot Dog do Zé, Loja, Clínica, Empresa)" value={form.display_name}
         onChange={(e) => set('display_name', e.target.value)} required />
       <div className="grid md:grid-cols-2 gap-3">
         <input className={input} placeholder="WhatsApp (11) 9xxxx-xxxx" value={form.whatsapp}
           onChange={(e) => set('whatsapp', e.target.value)} required />
-        <input className={input} placeholder="CRECI (ou estagiário + responsável)" value={form.creci}
+        <input className={input} placeholder="Segmento (alimentação, beleza, loja, serviço, indústria…)" value={form.creci}
           onChange={(e) => set('creci', e.target.value)} />
         <input className={input} placeholder="Cidade" value={form.city} onChange={(e) => set('city', e.target.value)} />
         <select className={input} value={form.focus} onChange={(e) => set('focus', e.target.value)}>
-          <option value="venda">Foco: venda</option><option value="lancamentos">Foco: lançamentos</option>
-          <option value="usados">Foco: usados</option><option value="locacao">Foco: locação</option>
-          <option value="investimento">Foco: investimento</option>
+          <option value="vendas">Objetivo: vender mais</option><option value="whatsapp">Objetivo: pedidos no WhatsApp</option>
+          <option value="loja">Objetivo: levar cliente à loja</option><option value="leads">Objetivo: captar clientes</option>
+          <option value="marca">Objetivo: ficar conhecido</option>
         </select>
       </div>
-      <input className={input} placeholder="Bairros que você trabalha (ex.: Paraíso, Moema, Itaim Bibi)"
+      <input className={input} placeholder="Onde você atende? (bairro, cidade ou Brasil todo)"
         value={form.neighborhoods} onChange={(e) => set('neighborhoods', e.target.value)} />
       <label className="flex gap-3 text-sm text-slate-300">
         <input type="checkbox" checked={form.terms} onChange={(e) => set('terms', e.target.checked)} className="mt-1" />
@@ -135,30 +135,29 @@ export const ProofDashboard: React.FC = () => {
       <div><h2 className={h2}>Prova de resultado</h2>
         <p className={sub}>Seus números reais da operação — é isso que sustenta renovação e indicação. Sem dado inventado: etapa vazia aparece zerada.</p></div>
       <div className="grid md:grid-cols-3 xl:grid-cols-6 gap-4">
-        {kpi('Leads', m.leads)}{kpi('Contatados', m.contacted)}{kpi('Visitas', m.visits)}
-        {kpi('Propostas', m.proposals)}{kpi('Vendas', m.sold)}
-        {kpi('VGV vendido', brl(Math.round(m.salesValue * 100)))}
+        {kpi('Leads', m.leads)}{kpi('Contatados', m.contacted)}{kpi('Interessados', m.visits)}
+        {kpi('Pedidos/propostas', m.proposals)}{kpi('Vendas', m.sold)}
+        {kpi('Valor vendido', brl(Math.round(m.salesValue * 100)))}
       </div>
       <div className="grid md:grid-cols-3 gap-4">
-        {kpi('Lead → visita', `${m.leadToVisit}%`)}{kpi('Visita → proposta', `${m.visitToProposal}%`)}
-        {kpi('Proposta → venda', `${m.proposalToSale}%`)}
+        {kpi('Cliente → interesse', `${m.leadToVisit}%`)}{kpi('Interesse → pedido', `${m.visitToProposal}%`)}
+        {kpi('Pedido → venda', `${m.proposalToSale}%`)}
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         <div className={card}>
           <h3 className="font-black text-white mb-3">Leads por origem</h3>
-          {m.byOrigin.length === 0 && <p className="text-sm text-slate-400">Nenhum lead ainda. Cadastre o primeiro na Central do Corretor.</p>}
+          {m.byOrigin.length === 0 && <p className="text-sm text-slate-400">Nenhum cliente ainda. Crie uma campanha e conecte seu WhatsApp.</p>}
           {m.byOrigin.map((o) => (
             <div key={o.origin} className="flex justify-between text-sm py-1.5 border-b border-slate-800">
               <span>{o.origin}</span><span>{o.leads} leads · {o.sold} vendas</span>
             </div>))}
         </div>
         <div className={card}>
-          <h3 className="font-black text-white mb-3">Anúncios e WhatsApp</h3>
+          <h3 className="font-black text-white mb-3">Campanhas e WhatsApp</h3>
           <div className="text-sm space-y-2">
-            <p>Anúncios sincronizados: <strong className="text-white">{m.listings}</strong> · views {m.listingsViews} · leads {m.listingsLeads}
-              {m.avgScore !== null && <> · nota média {m.avgScore}</>}</p>
+            <p>Clientes captados: <strong className="text-white">{m.leads}</strong> · contatados {m.contacted} · vendas {m.sold}</p>
             <p>WhatsApp enviados (1 a 1): <strong className="text-white">{m.whatsappSent}</strong> · respostas {m.whatsappReplied}</p>
-            <p className="text-slate-400">Registre visita, proposta e venda no CRM para a prova fechar o ciclo.</p>
+            <p className="text-slate-400">Registre pedido e venda em Clientes e WhatsApp para a prova fechar o ciclo.</p>
           </div>
         </div>
       </div>
@@ -214,15 +213,15 @@ export const AdminMetricsPage: React.FC = () => {
 export const LegalPage: React.FC = () => (
   <div className={`${card} max-w-3xl mx-auto space-y-5 text-sm leading-relaxed`}>
     <div><h2 className={h2}>Termos de Uso e Privacidade</h2>
-      <p className={sub}>Versão 2026-12-14 · SuperBroker IA + SuperAds IA</p></div>
+      <p className={sub}>Versão 2026-12-14 · SuperAds IA</p></div>
     {[
-      ['1. O serviço', 'Plataforma de apoio ao corretor: CRM, máquina de vendas, anúncios, scripts, radar de conteúdo e IA generativa. Não somos imobiliária, não intermediamos a transação e não garantimos lead, visita, proposta ou venda.'],
-      ['2. Conta e responsabilidade', 'Você é responsável pelos dados que cadastra, pela autorização para anunciar imóveis de terceiros, pelo cumprimento do CRECI, do Código de Defesa do Consumidor e das regras de cada portal/rede social. Não envie spam nem disparo em massa: o WhatsApp da plataforma é 1 a 1, enviado por você.'],
-      ['3. IA', 'Conteúdo gerado por IA pode conter erros. Revise preço, metragem, disponibilidade, condições de pagamento e qualquer documento antes de enviar ao cliente ou publicar.'],
+      ['1. O serviço', 'Plataforma de marketing para qualquer negócio: campanhas, anúncios, posts, vídeos, página de vendas, clientes/WhatsApp, métricas e IA generativa. Não somos agência nem gestor de tráfego contratado e não garantimos cliente ou venda.'],
+      ['2. Conta e responsabilidade', 'Você é responsável pelos dados que cadastra, pela veracidade da oferta, pelo cumprimento do Código de Defesa do Consumidor, das regras do seu setor e de cada rede/plataforma de anúncio. Não envie spam nem disparo em massa: o WhatsApp da plataforma é 1 a 1, enviado por você.'],
+      ['3. IA', 'Conteúdo gerado por IA pode conter erros. Revise preço, oferta, prazo, condições de pagamento e qualquer documento antes de enviar ao cliente ou publicar.'],
       ['4. Planos e pagamento', 'Assinatura mensal via checkout externo (Kiwify). A ativação ocorre após confirmação do pagamento. Créditos IA são mensais e não acumulam. Cancelamento encerra a renovação; o acesso segue até o fim do período pago. Reembolso conforme a política do checkout e a legislação aplicável.'],
-      ['5. Dados pessoais (LGPD)', 'Tratamos dados da conta (nome, e-mail, WhatsApp, CRECI), imóveis, leads que você cadastra e registros de uso para operar o serviço. Você é controlador dos dados dos seus leads; nós atuamos como operador. Não vendemos dados pessoais.'],
+      ['5. Dados pessoais (LGPD)', 'Tratamos dados da conta (nome do negócio, e-mail, WhatsApp, segmento), campanhas, clientes que você cadastra e registros de uso para operar o serviço. Você é controlador dos dados dos seus clientes; nós atuamos como operador. Não vendemos dados pessoais.'],
       ['6. Segurança e retenção', 'Acesso por login, isolamento por usuário no banco (RLS) e chave de IA somente no servidor. Mantemos os dados enquanto a conta estiver ativa; você pode pedir exportação ou exclusão pelo suporte, respeitadas obrigações legais de guarda.'],
-      ['7. Uso proibido', 'É proibido tentar acessar dados de outro usuário, burlar limites de créditos, publicar anúncio sem autorização, usar dados comprados para prospecção em massa ou violar regras de portais e redes sociais.'],
+      ['7. Uso proibido', 'É proibido tentar acessar dados de outro usuário, burlar limites de créditos, publicar oferta enganosa, usar dados comprados para prospecção em massa ou violar regras das plataformas e redes sociais.'],
       ['8. Alterações', 'Podemos atualizar estes termos; a versão vigente fica nesta página e mudanças relevantes são avisadas no app ou por e-mail.'],
     ].map(([title, body]) => (
       <section key={title}><h3 className="font-black text-white">{title}</h3><p className="mt-1">{body}</p></section>
@@ -235,13 +234,13 @@ export const LandingPage: React.FC<{ onStart?: () => void }> = ({ onStart }) => 
   <div className="min-h-screen sb-hero text-slate-200">
     <div className="max-w-6xl mx-auto px-6 py-16 space-y-14">
       <header className="text-center space-y-5">
-        <p className="text-[11px] font-black uppercase tracking-[0.3em] text-[#e8c766]">SuperBroker IA + SuperAds IA</p>
+        <p className="text-[11px] font-black uppercase tracking-[0.3em] text-[#e8c766]">SuperAds IA · Marketing no celular</p>
         <h1 className="text-4xl md:text-6xl font-black text-white leading-tight">
-          A máquina de vendas do corretor,<br /><span className="sb-gold">numa conta só.</span>
+          Do cachorro-quente à grande empresa:<br /><span className="sb-gold">marketing sem gestor de tráfego.</span>
         </h1>
         <p className="text-slate-400 max-w-2xl mx-auto">
-          Anúncios, CRM, WhatsApp 1 a 1, radar de conteúdo, scripts, calculadora de fluxo
-          e prova de resultado — operando com os seus dados reais, todos os dias.
+          Campanha, anúncio, post, vídeo, página de vendas, WhatsApp e métricas com IA —
+          tudo na palma da mão, para qualquer negócio vender todos os dias.
         </p>
         <button onClick={onStart} className="sb-cta font-black py-4 px-10 rounded-2xl text-base">
           Criar conta e começar
@@ -250,9 +249,9 @@ export const LandingPage: React.FC<{ onStart?: () => void }> = ({ onStart }) => 
       </header>
       <section className="grid md:grid-cols-3 gap-4">
         {[
-          ['Anúncio que trabalha', 'Seus imóveis sincronizados com foto, nota, views e leads. Alerta quando a nota cai ou o anúncio para de gerar contato.'],
-          ['Follow-up sem esquecer', 'Pipeline novo → visita → proposta → vendido, fila de WhatsApp 1 a 1 com script pronto e próxima ação agendada.'],
-          ['Prova, não achismo', 'Conversão por origem, visita, proposta e venda. Você enxerga o que gera resultado e corta o que não gera.'],
+          ['Campanha em minutos', 'Diga o que vende e para quem. A IA monta anúncio, público, orçamento e chamada para o WhatsApp.'],
+          ['Conteúdo todo dia', 'Post, vídeo, legenda e página de vendas gerados com IA, prontos para publicar do celular.'],
+          ['Métrica clara', 'Gasto, cliques, clientes no WhatsApp e vendas. Você enxerga o que gera resultado e corta o que não gera.'],
         ].map(([t, b]) => (
           <div key={t} className={card}><h3 className="font-black text-white text-lg">{t}</h3><p className="text-sm mt-2">{b}</p></div>
         ))}
@@ -260,8 +259,8 @@ export const LandingPage: React.FC<{ onStart?: () => void }> = ({ onStart }) => 
       <section className={`${card} text-center space-y-3`}>
         <h2 className="text-2xl font-black text-white">Feito com operação real</h2>
         <p className="text-sm max-w-2xl mx-auto">
-          Nasceu dentro de uma operação de Zona Sul de São Paulo: plantão, portal, rede social e
-          prospecção diária. O que não funciona na rua não entra no produto.
+          Feito para quem vende na rua, no bairro ou no Brasil todo — e não quer pagar
+          gestor de tráfego para começar. Se não funciona no celular, não entra no produto.
         </p>
         <button onClick={onStart} className="bg-white text-slate-950 font-black py-3 px-8 rounded-xl">Ver planos</button>
       </section>

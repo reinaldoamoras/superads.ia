@@ -30,9 +30,13 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentView, setView }
   };
 
   const menuItems = [
-    { view: AppView.DASHBOARD, label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
-    { view: AppView.SALES_MACHINE, label: 'Máquina de Vendas', icon: <Zap size={20} /> },
-    { view: AppView.BROKER_SUITE, label: 'Central do Corretor', icon: <Users size={20} /> },
+    { view: AppView.DASHBOARD, label: 'Início do negócio', icon: <LayoutDashboard size={20} /> },
+    { view: AppView.CREATE_CAMPAIGN, label: 'Criar campanha', icon: <PlusCircle size={20} /> },
+    { view: AppView.SOCIAL_CONTENT, label: 'Post, anúncio e vídeo', icon: <Clapperboard size={20} /> },
+    { view: AppView.LANDING_PAGE, label: 'Página de vendas', icon: <LayoutTemplate size={20} /> },
+    { view: AppView.CRM, label: 'Clientes e WhatsApp', icon: <Users size={20} /> },
+    { view: AppView.INTEGRATIONS, label: 'Conectar canais', icon: <Zap size={20} /> },
+    { view: AppView.OPTIMIZATION, label: 'Métricas e otimização', icon: <ShieldCheck size={20} /> },
     { view: AppView.ARCADS_STUDIO, label: 'Arcads Studio', icon: <Sparkles size={20} className="text-indigo-400" /> },
     { view: AppView.CLIPADOR_STUDIO, label: 'Clipador Studio', icon: <MovieIcon size={20} className="text-orange-400" /> },
     { view: AppView.CLOUDBOT_AGENT, label: 'CloudBot Autônomo', icon: <Bot size={20} className="text-emerald-400" /> },
@@ -41,13 +45,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentView, setView }
     { view: AppView.BRAIN_CENTER, label: 'Brain IA', icon: <BrainCircuit size={20} className="text-pink-400" /> },
     { view: AppView.SALES_ACCELERATOR, label: 'Acelerador FSE', icon: <Zap size={20} className="text-yellow-400" /> },
     { view: AppView.SALES_FLOW, label: 'Fluxo Automação', icon: <GitBranch size={20} className="text-indigo-400" /> },
-    { view: AppView.CREATE_CAMPAIGN, label: 'Nova Campanha', icon: <PlusCircle size={20} /> },
-    { view: AppView.SOCIAL_CONTENT, label: 'Estúdio Criativo', icon: <Clapperboard size={20} /> },
     { view: AppView.MARKET_INTELLIGENCE, label: 'Inteligência', icon: <Radar size={20} /> },
-    { view: AppView.CRM, label: 'CRM Sniper', icon: <Users size={20} /> },
-    { view: AppView.LANDING_PAGE, label: 'Landing Pages', icon: <LayoutTemplate size={20} /> },
-    { view: AppView.INTEGRATIONS, label: 'Conexões', icon: <Zap size={20} /> },
-    { view: AppView.OPTIMIZATION, label: 'Auditoria', icon: <ShieldCheck size={20} /> },
     { view: AppView.BLOG, label: 'Notícias', icon: <Newspaper size={20} /> },
     { view: AppView.ACADEMY, label: 'Academy', icon: <GraduationCap size={20} /> },
     { view: AppView.AFFILIATES, label: 'Parceiros', icon: <Users size={20} /> },
@@ -69,7 +67,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentView, setView }
           </div>
           <div>
             <h1 className="font-bold text-lg tracking-tight">SuperAds<span className="sb-gold">IA</span></h1>
-            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Máquina de anúncios</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Marketing no celular</p>
           </div>
         </div>
 
@@ -97,10 +95,10 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentView, setView }
              onClick={() => navigate(AppView.LAUNCH_CENTER)}
              className="w-full sb-cta p-4 rounded-xl text-center border border-white/10 hover:opacity-90 transition-opacity group"
            >
-              <p className="text-[10px] text-[#050816]/70 font-bold uppercase mb-1">Status Ecossistema</p>
+              <p className="text-[10px] text-[#050816]/70 font-bold uppercase mb-1">Sem gestor de tráfego</p>
               <div className="flex items-center justify-center gap-2">
                   <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                  <p className="text-xs font-bold uppercase group-hover:underline">Pronto para Lançar</p>
+                  <p className="text-xs font-bold uppercase group-hover:underline">Criar e vender hoje</p>
               </div>
            </button>
         </div>
@@ -139,7 +137,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentView, setView }
               current={currentView} 
               onClick={() => navigate(AppView.CLOUDBOT_AGENT)} 
               icon={<Bot size={22} />} 
-              label="Bot" 
+              label="IA" 
             />
             <MobileNavItem 
               view={AppView.CREATE_CAMPAIGN} 
@@ -153,7 +151,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, currentView, setView }
               current={currentView} 
               onClick={() => navigate(AppView.CRM)} 
               icon={<MessageSquare size={22} />} 
-              label="CRM" 
+              label="Clientes" 
             />
         </div>
       </div>
